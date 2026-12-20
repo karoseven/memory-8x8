@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Memory 8×8</title>
+<style>
+  :root { font-family: system-ui, sans-serif; background:#0f172a; color:#e2e8f0; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:16px; display:flex; flex-direction:column; align-items:center; min-height:100vh; }
+  h1 { margin:0 0 8px; font-size:1.4rem; }
+  #controls { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-bottom:12px; }
+  button { background:#3b82f6; color:#fff; border:none; border-radius:8px; padding:8px 14px; font-size:0.95rem; cursor:pointer; }
+  button:hover { background:#2563eb; }
+  button.active { outline:2px solid #93c5fd; }
+  #stats { display:flex; gap:16px; margin-bottom:10px; font-size:0.95rem; flex-wrap:wrap; justify-content:center; }
+  .stat b { color:#60a5fa; }
+  #board { display:grid; grid-template-columns:repeat(8, 1fr); gap:6px; width:min(92vw, 560px); }
+  .card { aspect-ratio:1; border-radius:8px; cursor:pointer; display:flex; align-items:center; justify-content:center;
+          font-size:clamp(18px, 4vw, 30px); background:linear-gradient(145deg,#1e293b,#334155);
+          border:1px solid #475569; transition:transform .15s, background .2s; user-select:none; }
+  .card:hover { transform:scale(1.05); }
+  .card.flipped { background:linear-gradient(145deg,#f8fafc,#e2e8f0); color:#0f172a; border-color:#93c5fd; cursor:default; }
+  .card.matched { background:linear-gradient(145deg,#166534,#22c55e); color:#fff; cursor:default; }
+  #message { margin-top:12px; font-size:1.05rem; min-height:1.4em; text-align:center; }
+  #overlay { position:fixed; inset:0; background:rgba(15,23,42,.85); display:none; align-items:center; justify-content:center; flex-direction:column; gap:12px; z-index:10; }
+  #overlay.show { display:flex; }
+</style>
+</head>
+<body>
+  <h1>🧠 Memory 8×8 (32 Paare)</h1>
+  <div id="controls">
+    <button id="btn-solo" class="active">Solo</button>
+    <button id="btn-ai">Gegen KI</button>
+    <button id="btn-new">Neues Spiel</button>
+  </div>
+  <div id="stats">
+    <span class="stat">Züge: <b id="moves">0</b></span>
+    <span class="stat">Zeit: <b id="time">0:00</b></span>
+    <span class="stat">Du: <b id="p-score">0</b></span>
+    <span class="stat">KI: <b id="a-score">0</b></span>
+  </div>
+  <div id="board"></div>
+  <div id="message"></div>
+  <div id="overlay"><h2 id="overlay-title"></h2><p id="overlay-text"></p><button onclick="location.reload()">Nochmal spielen</button></div>
+
+<script>
+  const EMOJIS = ["🍎","🍌","🍇","🍒","🍓","🥑","🍆","🌽","🥕","🍄","🍕","🍔","🍟","🌮","🍣","🍦",
+                  "🍩","🍪","🎂","☕","🍵","🍺","🚗","🚀","✈️","⛵","🚂","🐝","🦋","🐙","🦜","🐼"];
+  let deck = [], first = null, lock = false, moves = 0, matched = 0, mode = "solo";
+  let pScore = 0, aScore = 0, seconds = 0, timer = null, aiKnown = {}, playerTurn = true;
+
+  function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+  function start(){
+    clearInterval(timer); seconds=0; moves=0; matched=0; pScore=0; aScore=0; first=null; lock=false;
+    aiKnown={}; playerTurn=true; document.getElementById("overlay").classList.remove("show");
+    document.getElementById("time").textContent="0:00";
+    timer=setInterval(()=>{ seconds++; document.getElementById("time").textContent=Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0"); },1000);
+    deck = shuffle([...EMOJIS, ...EMOJIS]).map((e,i)=>({id:i,emoji:e,done:false}));
+    const board=document.getElementById("board"); board.innerHTML="";
+    deck.forEach((c,i)=>{
+      const el=document.createElement("div");
+      el.className="card"; el.dataset.idx=i;
+      el.onclick=()=>flip(i,el);
+      board.appendChild(el);
+    });
+    updateStats(); msg(mode==="ai" ? "Du beginnst!" : "Viel Erfolg!");
+  }
+
+  function updateStats(){
+    document.getElementById("moves").textContent=moves;
+    document.getElementById("p-score").textContent=pScore;
+    document.getElementById("a-score").textContent=aScore;
+    document.getElementById("a-score").parentElement.style.display = mode==="ai" ? "inline" : "none";
+  }
+
+  function msg(t){ document.getElementById("message").textContent=t; }
+
+  function flip(i, el){
+    if(lock || deck[i].done || el.classList.contains("flipped")) return;
+    if(mode==="ai" && !playerTurn) return;
+    reveal(i, el);
+  }
+
+  function reveal(i, el){
+    el=el||document.querySelector('.card[data-idx="'+i+'"]');
+    el.classList.add("flipped"); el.textContent=deck[i].emoji;
+    if(!first){ first={i, el}; remember(deck[i].emoji, i); return; }
+    moves++; updateStats();
+    remember(deck[i].emoji, i);
+    if(deck[first.i].emoji===deck[i].emoji){
+      first.el.classList.add("matched"); el.classList.add("matched");
+      deck[first.i].done=deck[i].done=true;
+      delete aiKnown[deck[i].emoji];
+      if(mode==="ai"){ if(playerTurn) pScore++; else aScore++; }
+      matched++; first=null; updateStats();
+      if(matched===32) return end();
+      if(mode!=="ai" || playerTurn) return;
+      setTimeout(aiMove, 700);
+    } else {
+      lock=true;
+      const a=first.el; first=null;
+      setTimeout(()=>{ [a,el].forEach(e=>{ e.classList.remove("flipped"); e.textContent=""; }); lock=false;
+        if(mode==="ai"){ playerTurn=!playerTurn; msg(playerTurn?"Du bist dran!":"KI ist dran..."); if(!playerTurn) setTimeout(aiMove,800); }
+      }, 800);
+    }
+  }
+
+  function remember(emoji, i){ if(mode==="ai" && aiKnown[emoji]===undefined) aiKnown[emoji]=i; }
+
+  function aiMove(){
+    if(matched===32) return;
+    const keys=Object.keys(aiKnown);
+    for(const k of keys){
+      const j=aiKnown[k];
+      const other=deck.findIndex((c,idx)=>c.emoji===k && idx!==j && !c.done);
+      if(other>=0 && !deck[j].done){ delete aiKnown[k]; reveal(j); setTimeout(()=>reveal(other),650); return; }
+    }
+    const hidden=deck.map((c,i)=>i).filter(i=>!deck[i].done && !document.querySelector('.card[data-idx="'+i+'"]').classList.contains("flipped"));
+    if(hidden.length<2) return;
+    const a=hidden[Math.floor(Math.random()*hidden.length)];
+    let b=hidden.filter(x=>x!==a); b=b[Math.floor(Math.random()*b.length)];
+    reveal(a); setTimeout(()=>reveal(b),650);
+  }
+
+  function end(){
+    clearInterval(timer);
+    const o=document.getElementById("overlay");
+    const title=document.getElementById("overlay-title"), text=document.getElementById("overlay-text");
+    if(mode==="solo"){ title.textContent="🎉 Gewonnen!"; text.textContent="32 Paare in "+moves+" Zügen und "+Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0")+"."; }
+    else { if(pScore>aScore){ title.textContent="🎉 Du gewinnst!"; } else if(aScore>pScore){ title.textContent="🤖 Die KI gewinnt!"; } else { title.textContent="🤝 Unentschieden!"; }
+      text.textContent="Du: "+pScore+" – KI: "+aScore+" ("+moves+" Züge gesamt)"; }
+    o.classList.add("show");
+  }
+
+  document.getElementById("btn-solo").onclick=e=>{ mode="solo"; e.target.classList.add("active"); document.getElementById("btn-ai").classList.remove("active"); start(); };
+  document.getElementById("btn-ai").onclick=e=>{ mode="ai"; e.target.classList.add("active"); document.getElementById("btn-solo").classList.remove("active"); start(); };
+  document.getElementById("btn-new").onclick=start;
+  start();
+</script>
+</body>
+</html>
