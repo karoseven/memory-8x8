@@ -107,21 +107,50 @@
     }
   }
 
-  function remember(emoji, i){ if(mode==="ai" && aiKnown[emoji]===undefined) aiKnown[emoji]=i; }
+  // KI-Gedächtnis: nur Positionen, die wirklich aufgedeckt wurden (15% Vergessens-Chance)
+  function remember(emoji, i){
+    if(mode!=="ai") return;
+    if(Math.random()<0.15) return; // vergisst die Karte manchmal
+    if(!aiKnown[emoji]) aiKnown[emoji]=[];
+    if(!aiKnown[emoji].includes(i)) aiKnown[emoji].push(i);
+  }
+
+  function aiPick(){
+    // nur Karten, die die KI noch nie aufgedeckt gesehen hat
+    return deck.map((c,i)=>i).filter(i=>!deck[i].done && !(aiKnown[deck[i].emoji]||[]).includes(i) && !document.querySelector('.card[data-idx="'+i+'"]').classList.contains("flipped"));
+  }
+
+  function knownPair(){
+    for(const k of Object.keys(aiKnown)){
+      const opts=aiKnown[k].filter(i=>!deck[i].done);
+      if(opts.length>=2) return [opts[0], opts[1]];
+    }
+    return null;
+  }
 
   function aiMove(){
     if(matched===32) return;
-    const keys=Object.keys(aiKnown);
-    for(const k of keys){
-      const j=aiKnown[k];
-      const other=deck.findIndex((c,idx)=>c.emoji===k && idx!==j && !c.done);
-      if(other>=0 && !deck[j].done){ delete aiKnown[k]; reveal(j); setTimeout(()=>reveal(other),650); return; }
+    let pair = knownPair();
+    if(pair){ delete aiKnown[deck[pair[0]].emoji]; reveal(pair[0]); setTimeout(()=>reveal(pair[1]),650); return; }
+    const fresh = aiPick();
+    if(fresh.length<1){
+      // alles schon mal gesehen: unter den bekannten Positionen wählen
+      const rest = deck.map((c,i)=>i).filter(i=>!deck[i].done && !document.querySelector('.card[data-idx="'+i+'"]').classList.contains("flipped"));
+      if(rest.length<2) return;
+      const a=rest[Math.floor(Math.random()*rest.length)];
+      const b=rest.filter(x=>x!==a); reveal(a); setTimeout(()=>reveal(b[Math.floor(Math.random()*b.length)]),650);
+      return;
     }
-    const hidden=deck.map((c,i)=>i).filter(i=>!deck[i].done && !document.querySelector('.card[data-idx="'+i+'"]').classList.contains("flipped"));
-    if(hidden.length<2) return;
-    const a=hidden[Math.floor(Math.random()*hidden.length)];
-    let b=hidden.filter(x=>x!==a); b=b[Math.floor(Math.random()*b.length)];
-    reveal(a); setTimeout(()=>reveal(b),650);
+    const a=fresh[Math.floor(Math.random()*fresh.length)];
+    reveal(a);
+    setTimeout(()=>{
+      // nach dem Aufdecken: nur einen Partner nutzen, den die KI auch wirklich schon gesehen hat
+      const p = knownPair();
+      if(p){ delete aiKnown[deck[p[0]].emoji]; reveal(p[0]); setTimeout(()=>reveal(p[1]),450); return; }
+      const more = aiPick().filter(x=>x!==a);
+      if(more.length) reveal(more[Math.floor(Math.random()*more.length)]);
+      else { const rest = deck.map((c,i)=>i).filter(i=>!deck[i].done && !document.querySelector('.card[data-idx="'+i+'"]').classList.contains("flipped") && i!==a); if(rest.length) reveal(rest[0]); }
+    },650);
   }
 
   function end(){
