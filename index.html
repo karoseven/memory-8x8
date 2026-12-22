@@ -13,6 +13,7 @@
   button { background:#3b82f6; color:#fff; border:none; border-radius:8px; padding:8px 14px; font-size:0.95rem; cursor:pointer; }
   button:hover { background:#2563eb; }
   button.active { outline:2px solid #93c5fd; }
+  select { background:#1e293b; color:#e2e8f0; border:1px solid #475569; border-radius:8px; padding:8px 10px; font-size:0.95rem; cursor:pointer; }
   #stats { display:flex; gap:16px; margin-bottom:10px; font-size:0.95rem; flex-wrap:wrap; justify-content:center; }
   .stat b { color:#60a5fa; }
   #board { display:grid; grid-template-columns:repeat(8, 1fr); gap:6px; width:min(92vw, 560px); }
@@ -28,10 +29,14 @@
 </style>
 </head>
 <body>
-  <h1>🧠 Memory 8×8 (32 Paare)</h1>
+  <h1 id="title">🧠 Memory 8×8 (32 Paare)</h1>
   <div id="controls">
     <button id="btn-solo" class="active">Solo</button>
     <button id="btn-ai">Gegen KI</button>
+    <select id="size">
+      <option value="8" selected>8×8 (32 Paare)</option>
+      <option value="6">6×6 (18 Paare)</option>
+    </select>
     <button id="btn-new">Neues Spiel</button>
   </div>
   <div id="stats">
@@ -49,6 +54,7 @@
                   "🍩","🍪","🎂","☕","🍵","🍺","🚗","🚀","✈️","⛵","🚂","🐝","🦋","🐙","🦜","🐼"];
   let deck = [], first = null, lock = false, moves = 0, matched = 0, mode = "solo";
   let pScore = 0, aScore = 0, seconds = 0, timer = null, aiKnown = {}, playerTurn = true;
+  let cols = 8, pairs = 32;
 
   function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 
@@ -57,8 +63,10 @@
     aiKnown={}; playerTurn=true; document.getElementById("overlay").classList.remove("show");
     document.getElementById("time").textContent="0:00";
     timer=setInterval(()=>{ seconds++; document.getElementById("time").textContent=Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0"); },1000);
-    deck = shuffle([...EMOJIS, ...EMOJIS]).map((e,i)=>({id:i,emoji:e,done:false}));
-    const board=document.getElementById("board"); board.innerHTML="";
+    deck = shuffle([...EMOJIS.slice(0,pairs), ...EMOJIS.slice(0,pairs)]).map((e,i)=>({id:i,emoji:e,done:false}));
+    const board=document.getElementById("board");
+    board.style.gridTemplateColumns = "repeat("+cols+", 1fr)";
+    board.innerHTML="";
     deck.forEach((c,i)=>{
       const el=document.createElement("div");
       el.className="card"; el.dataset.idx=i;
@@ -66,6 +74,7 @@
       board.appendChild(el);
     });
     updateStats(); msg(mode==="ai" ? "Du beginnst!" : "Viel Erfolg!");
+    document.getElementById("title").textContent = "🧠 Memory "+cols+"×"+cols+" ("+pairs+" Paare)";
   }
 
   function updateStats(){
@@ -95,7 +104,7 @@
       delete aiKnown[deck[i].emoji];
       if(mode==="ai"){ if(playerTurn) pScore++; else aScore++; }
       matched++; first=null; updateStats();
-      if(matched===32) return end();
+      if(matched===pairs) return end();
       if(mode!=="ai" || playerTurn) return;
       setTimeout(aiMove, 700);
     } else {
@@ -107,17 +116,17 @@
     }
   }
 
-  // KI-Gedächtnis: nur Positionen, die wirklich aufgedeckt wurden (15% Vergessens-Chance)
+  // KI-Gedächtnis: nur Positionen, die wirklich aufgedeckt wurden (20% Vergessens-Chance)
   function remember(emoji, i){
     if(mode!=="ai") return;
-    if(Math.random()<0.15) return; // vergisst die Karte manchmal
+    if(Math.random()<0.20) return; // vergisst die Karte manchmal
     if(!aiKnown[emoji]) aiKnown[emoji]=[];
     if(!aiKnown[emoji].includes(i)) aiKnown[emoji].push(i);
   }
 
   function aiPick(){
     // nur Karten, die die KI noch nie aufgedeckt gesehen hat
-    return deck.map((c,i)=>i).filter(i=>!deck[i].done && !(aiKnown[deck[i].emoji]||[]).includes(i) && !document.querySelector('.card[data-idx="'+i+'"]').classList.contains("flipped"));
+    return deck.map((c,i)=>i).filter(i=>!deck[i].done && !((aiKnown[deck[i].emoji]||[]).includes(i)) && !document.querySelector('.card[data-idx="'+i+'"]').classList.contains("flipped"));
   }
 
   function knownPair(){
@@ -129,7 +138,7 @@
   }
 
   function aiMove(){
-    if(matched===32) return;
+    if(matched===pairs) return;
     let pair = knownPair();
     if(pair){ delete aiKnown[deck[pair[0]].emoji]; reveal(pair[0]); setTimeout(()=>reveal(pair[1]),650); return; }
     const fresh = aiPick();
@@ -157,7 +166,7 @@
     clearInterval(timer);
     const o=document.getElementById("overlay");
     const title=document.getElementById("overlay-title"), text=document.getElementById("overlay-text");
-    if(mode==="solo"){ title.textContent="🎉 Gewonnen!"; text.textContent="32 Paare in "+moves+" Zügen und "+Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0")+"."; }
+    if(mode==="solo"){ title.textContent="🎉 Gewonnen!"; text.textContent=pairs+" Paare in "+moves+" Zügen und "+Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0")+"."; }
     else { if(pScore>aScore){ title.textContent="🎉 Du gewinnst!"; } else if(aScore>pScore){ title.textContent="🤖 Die KI gewinnt!"; } else { title.textContent="🤝 Unentschieden!"; }
       text.textContent="Du: "+pScore+" – KI: "+aScore+" ("+moves+" Züge gesamt)"; }
     o.classList.add("show");
@@ -166,6 +175,7 @@
   document.getElementById("btn-solo").onclick=e=>{ mode="solo"; e.target.classList.add("active"); document.getElementById("btn-ai").classList.remove("active"); start(); };
   document.getElementById("btn-ai").onclick=e=>{ mode="ai"; e.target.classList.add("active"); document.getElementById("btn-solo").classList.remove("active"); start(); };
   document.getElementById("btn-new").onclick=start;
+  document.getElementById("size").onchange=e=>{ cols=parseInt(e.target.value); pairs=cols*cols/2; start(); };
   start();
 </script>
 </body>
