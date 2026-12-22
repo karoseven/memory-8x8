@@ -98,26 +98,29 @@ html[data-memory-3d="on"] .memory-3d-stage::before {
 }
 
 html[data-memory-3d="on"] .memory-3d-stage .board {
-  --memory-3d-board-angle: 5deg;
+  --memory-3d-board-angle: 9deg;
+  --memory-3d-board-rotate-y: -7deg;
   --memory-3d-pop: 14px;
   --memory-3d-hover-z: 16px;
   position: relative;
   z-index: 1;
   perspective: 1400px;
-  transform: rotateX(var(--memory-3d-board-angle));
-  transform-origin: 50% 100%;
+  transform: rotateX(var(--memory-3d-board-angle)) rotateY(var(--memory-3d-board-rotate-y));
+  transform-origin: 50% 50%;
   transform-style: flat;
   transition: transform 240ms ease;
 }
 
 html[data-memory-3d="on"] .memory-3d-stage .board[data-size="6"] {
-  --memory-3d-board-angle: 3.5deg;
+  --memory-3d-board-angle: 6.5deg;
+  --memory-3d-board-rotate-y: -4.5deg;
   --memory-3d-pop: 10px;
   --memory-3d-hover-z: 12px;
 }
 
 html[data-memory-3d="on"] .memory-3d-stage .board[data-size="8"] {
-  --memory-3d-board-angle: 2deg;
+  --memory-3d-board-angle: 3deg;
+  --memory-3d-board-rotate-y: -2deg;
   --memory-3d-pop: 6px;
   --memory-3d-hover-z: 8px;
   perspective: 1600px;
@@ -399,11 +402,13 @@ html[data-memory-3d="on"] .game-panel.memory-3d-celebrating .memory-3d-confetti 
   }
 
   html[data-memory-3d="on"] .memory-3d-stage .board {
-    --memory-3d-board-angle: 2.5deg;
+    --memory-3d-board-angle: 5deg;
+    --memory-3d-board-rotate-y: -3deg;
   }
 
   html[data-memory-3d="on"] .memory-3d-stage .board[data-size="8"] {
-    --memory-3d-board-angle: 1.2deg;
+    --memory-3d-board-angle: 1.8deg;
+    --memory-3d-board-rotate-y: -1deg;
   }
 
   html[data-memory-3d="on"] .result.memory-3d-result-active::before,

@@ -141,8 +141,8 @@
       if (!rect.width || !rect.height) return;
       const px = Math.max(-0.5, Math.min(0.5, (latestPointer.clientX - rect.left) / rect.width - 0.5));
       const py = Math.max(-0.5, Math.min(0.5, (latestPointer.clientY - rect.top) / rect.height - 0.5));
-      const tiltX = board.dataset.size === "8" ? 3 : 6;
-      const tiltY = board.dataset.size === "8" ? 4 : 8;
+      const tiltX = board.dataset.size === "8" ? 5 : 10;
+      const tiltY = board.dataset.size === "8" ? 6 : 12;
 
       activeCard.style.setProperty("--memory-3d-rx", (-py * 2 * tiltX).toFixed(2) + "deg");
       activeCard.style.setProperty("--memory-3d-ry", (px * 2 * tiltY).toFixed(2) + "deg");
