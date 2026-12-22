@@ -1,182 +1,1296 @@
 <!doctype html>
 <html lang="de">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Memory 8×8</title>
-<style>
-  :root { font-family: system-ui, sans-serif; background:#0f172a; color:#e2e8f0; }
-  * { box-sizing: border-box; }
-  body { margin:0; padding:16px; display:flex; flex-direction:column; align-items:center; min-height:100vh; }
-  h1 { margin:0 0 8px; font-size:1.4rem; }
-  #controls { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-bottom:12px; }
-  button { background:#3b82f6; color:#fff; border:none; border-radius:8px; padding:8px 14px; font-size:0.95rem; cursor:pointer; }
-  button:hover { background:#2563eb; }
-  button.active { outline:2px solid #93c5fd; }
-  select { background:#1e293b; color:#e2e8f0; border:1px solid #475569; border-radius:8px; padding:8px 10px; font-size:0.95rem; cursor:pointer; }
-  #stats { display:flex; gap:16px; margin-bottom:10px; font-size:0.95rem; flex-wrap:wrap; justify-content:center; }
-  .stat b { color:#60a5fa; }
-  #board { display:grid; grid-template-columns:repeat(8, 1fr); gap:6px; width:min(92vw, 560px); }
-  .card { aspect-ratio:1; border-radius:8px; cursor:pointer; display:flex; align-items:center; justify-content:center;
-          font-size:clamp(18px, 4vw, 30px); background:linear-gradient(145deg,#1e293b,#334155);
-          border:1px solid #475569; transition:transform .15s, background .2s; user-select:none; }
-  .card:hover { transform:scale(1.05); }
-  .card.flipped { background:linear-gradient(145deg,#f8fafc,#e2e8f0); color:#0f172a; border-color:#93c5fd; cursor:default; }
-  .card.matched { background:linear-gradient(145deg,#166534,#22c55e); color:#fff; cursor:default; }
-  #message { margin-top:12px; font-size:1.05rem; min-height:1.4em; text-align:center; }
-  #overlay { position:fixed; inset:0; background:rgba(15,23,42,.85); display:none; align-items:center; justify-content:center; flex-direction:column; gap:12px; z-index:10; }
-  #overlay.show { display:flex; }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <title>Memory | Solo und gegen KI</title>
+  <style>
+    :root {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #f1f5f9;
+      background: #080f1d;
+      font-synthesis: none;
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    html { background: #080f1d; }
+
+    body {
+      margin: 0;
+      min-width: 0;
+      min-height: 100vh;
+      padding: clamp(10px, 2.5vw, 24px);
+      background: radial-gradient(circle at top, #14243d 0, #080f1d 55%);
+      color: #f1f5f9;
+    }
+
+    button, input, select { font: inherit; }
+    button { touch-action: manipulation; }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    [tabindex]:focus-visible {
+      outline: 3px solid #fbbf24;
+      outline-offset: 3px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 880px;
+      min-width: 0;
+      margin: 0 auto;
+      display: grid;
+      gap: 14px;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      padding: 2px 4px;
+    }
+
+    .header > div:last-child { min-width: 0; }
+
+    .logo {
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+      width: 52px;
+      height: 52px;
+      border: 1px solid #315378;
+      border-radius: 16px;
+      background: #12233b;
+      font-size: 1.8rem;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.65rem, 5vw, 2.25rem);
+      line-height: 1.1;
+    }
+
+    .subtitle {
+      margin: 5px 0 0;
+      color: #b7c5da;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+
+    .panel,
+    .game-panel {
+      min-width: 0;
+      padding: clamp(12px, 3vw, 20px);
+      border: 1px solid #263b57;
+      border-radius: 18px;
+      background: rgba(17, 28, 46, 0.96);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.22);
+    }
+
+    .section-title {
+      margin: 0 0 12px;
+      font-size: 1.05rem;
+    }
+
+    .settings-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+
+    fieldset {
+      min-width: 0;
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+
+    legend,
+    .setting-label {
+      display: block;
+      margin-bottom: 7px;
+      color: #c7d3e5;
+      font-size: 0.86rem;
+      font-weight: 750;
+    }
+
+    .mode-options { display: flex; flex-wrap: wrap; gap: 7px; }
+
+    .mode-options label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 8px 11px;
+      border: 1px solid #39506e;
+      border-radius: 10px;
+      background: #0b1120;
+      cursor: pointer;
+    }
+
+    .mode-options input { width: 18px; height: 18px; margin: 0; accent-color: #5eead4; }
+
+    select {
+      width: 100%;
+      min-width: 0;
+      min-height: 44px;
+      padding: 8px 10px;
+      border: 1px solid #39506e;
+      border-radius: 10px;
+      background: #0b1120;
+      color: #f1f5f9;
+      cursor: pointer;
+    }
+
+    .instructions {
+      margin: 14px 0 8px;
+      color: #c7d3e5;
+      font-size: 0.92rem;
+      line-height: 1.5;
+    }
+
+    .best-line,
+    .note,
+    .storage-note {
+      color: #b7c5da;
+      font-size: 0.86rem;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+
+    .best-line { margin: 8px 0 12px; }
+    .note { margin: 7px 0 0; }
+    .storage-note { margin: 8px 0; color: #fde68a; }
+
+    .primary {
+      display: block;
+      width: 100%;
+      max-width: 340px;
+      min-height: 48px;
+      margin: 12px auto 0;
+      padding: 11px 18px;
+      border: 1px solid #99f6e4;
+      border-radius: 12px;
+      background: #5eead4;
+      color: #062521;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .primary:hover { background: #99f6e4; }
+    .primary:active { transform: translateY(1px); }
+
+    .stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .stat {
+      flex: 1 1 92px;
+      min-width: 0;
+      display: grid;
+      gap: 3px;
+      padding: 9px 10px;
+      border: 1px solid #263b57;
+      border-radius: 12px;
+      background: #0b1120;
+    }
+
+    .stat span { color: #b7c5da; font-size: 0.76rem; line-height: 1.25; }
+    .stat strong { font-size: 1.04rem; line-height: 1.3; overflow-wrap: anywhere; }
+
+    .turn-indicator {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      min-height: 50px;
+      margin: 13px 0 6px;
+      padding: 10px 14px;
+      border: 1px solid #5eead4;
+      border-radius: 14px;
+      background: #103b3a;
+      color: #ccfbf1;
+      text-align: center;
+      font-size: 1.08rem;
+    }
+
+    .turn-indicator[data-turn="ai"] {
+      border-color: #fbbf24;
+      background: #3b2d12;
+      color: #fef3c7;
+    }
+
+    .turn-indicator[data-turn="over"] {
+      border-color: #a5b4fc;
+      background: #252c4b;
+      color: #e0e7ff;
+    }
+
+    .turn-dot {
+      flex: 0 0 auto;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .message {
+      min-height: 1.5em;
+      margin: 7px 0 12px;
+      color: #c7d3e5;
+      text-align: center;
+      line-height: 1.45;
+    }
+
+    .board {
+      --cols: 4;
+      display: grid;
+      grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+      gap: clamp(3px, 1.2vw, 8px);
+      width: min(100%, 720px);
+      min-width: 0;
+      margin: 0 auto;
+      perspective: 1000px;
+      container-type: inline-size;
+    }
+
+    .card {
+      position: relative;
+      display: block;
+      width: 100%;
+      min-width: 0;
+      min-height: 0;
+      aspect-ratio: 1;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      border-radius: clamp(5px, 1.5cqw, 12px);
+      background: transparent;
+      color: inherit;
+      cursor: pointer;
+      perspective: 600px;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .card-inner {
+      position: absolute;
+      inset: 0;
+      display: block;
+      border-radius: inherit;
+      transform-style: preserve-3d;
+      transition: transform 180ms ease;
+    }
+
+    .card.is-visible .card-inner { transform: rotateY(180deg); }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      border: 2px solid #334155;
+      border-radius: inherit;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+
+    .card-back {
+      border-color: #35547a;
+      background-color: #1e3a5f;
+      background-image:
+        radial-gradient(circle, rgba(94, 234, 212, 0.35) 0 1px, transparent 1.5px),
+        linear-gradient(145deg, #1e3a5f, #172554);
+      background-size: 10px 10px, 100% 100%;
+      box-shadow: inset 0 0 0 2px rgba(148, 163, 184, 0.08);
+    }
+
+    .card-back::after {
+      content: "✦";
+      display: grid;
+      place-items: center;
+      width: 42%;
+      aspect-ratio: 1;
+      border: 1px solid rgba(94, 234, 212, 0.45);
+      border-radius: 50%;
+      background: #172554;
+      color: #5eead4;
+      font-size: 14px;
+      font-size: clamp(8px, 4cqw, 24px);
+    }
+
+    .card-front {
+      transform: rotateY(180deg);
+      border-color: #94a3b8;
+      background: #f8fafc;
+      font-size: 28px;
+      line-height: 1;
+    }
+
+    .board[data-size="4"] .card-front {
+      font-size: 32px;
+      font-size: clamp(24px, 12cqw, 64px);
+    }
+
+    .board[data-size="6"] .card-front {
+      font-size: 24px;
+      font-size: clamp(18px, 9cqw, 52px);
+    }
+
+    .board[data-size="8"] .card-front {
+      font-size: 18px;
+      font-size: clamp(14px, 6.5cqw, 42px);
+    }
+
+    .card:not(.is-visible):not(.is-matched):hover .card-inner { transform: translateY(-2px); }
+    .card.is-matched,
+    .card[aria-disabled="true"] { cursor: default; }
+
+    .card.is-matched .card-front {
+      border-color: #10b981;
+      background: #d1fae5;
+      box-shadow: inset 0 0 0 2px #10b981;
+    }
+
+    .card.is-matched .card-front::after {
+      content: "✓";
+      position: absolute;
+      top: 1px;
+      right: 3px;
+      color: #047857;
+      font-size: 12px;
+      font-size: clamp(9px, 3cqw, 18px);
+      font-weight: 900;
+    }
+
+    .result {
+      margin: 12px 0 16px;
+      padding: 15px;
+      border: 1px solid #5eead4;
+      border-radius: 14px;
+      background: #102d35;
+      text-align: center;
+    }
+
+    .result h2 { margin: 0 0 6px; font-size: 1.35rem; }
+    .result p { margin: 6px 0 12px; line-height: 1.45; }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
+      gap: 8px;
+      margin: 12px 0 0;
+    }
+
+    .result-grid div {
+      min-width: 0;
+      padding: 9px;
+      border-radius: 10px;
+      background: #0b1120;
+    }
+
+    .result-grid dt { color: #b7c5da; font-size: 0.78rem; }
+    .result-grid dd { margin: 4px 0 0; font-weight: 750; overflow-wrap: anywhere; }
+
+    .noscript {
+      padding: 14px;
+      border: 1px solid #fbbf24;
+      border-radius: 12px;
+      background: #3b2d12;
+      color: #fef3c7;
+    }
+
+    @media (max-width: 380px) {
+      body { padding: 8px; }
+      .app { gap: 10px; }
+      .panel, .game-panel { padding: 11px; border-radius: 14px; }
+      .settings-grid { grid-template-columns: 1fr; }
+      .stat { flex-basis: 78px; padding: 8px; }
+      .primary { max-width: none; }
+      .logo { width: 46px; height: 46px; }
+    }
+
+    @media (orientation: landscape) and (max-height: 500px) {
+      .app { gap: 8px; }
+      .header { padding: 0; }
+      .logo { width: 42px; height: 42px; font-size: 1.4rem; }
+      .panel, .game-panel { padding: 10px; }
+      .section-title { margin-bottom: 8px; }
+      .instructions { margin: 8px 0 5px; }
+      .primary { min-height: 42px; margin-top: 8px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .card-inner { transition: none; }
+      .card:not(.is-visible):not(.is-matched):hover .card-inner { transform: none; }
+      .primary:active { transform: none; }
+      * { scroll-behavior: auto !important; }
+    }
+  </style>
 </head>
 <body>
-  <h1 id="title">🧠 Memory 8×8 (32 Paare)</h1>
-  <div id="controls">
-    <button id="btn-solo" class="active">Solo</button>
-    <button id="btn-ai">Gegen KI</button>
-    <select id="size">
-      <option value="8" selected>8×8 (32 Paare)</option>
-      <option value="6">6×6 (18 Paare)</option>
-    </select>
-    <button id="btn-new">Neues Spiel</button>
-  </div>
-  <div id="stats">
-    <span class="stat">Züge: <b id="moves">0</b></span>
-    <span class="stat">Zeit: <b id="time">0:00</b></span>
-    <span class="stat">Du: <b id="p-score">0</b></span>
-    <span class="stat">KI: <b id="a-score">0</b></span>
-  </div>
-  <div id="board"></div>
-  <div id="message"></div>
-  <div id="overlay"><h2 id="overlay-title"></h2><p id="overlay-text"></p><button onclick="location.reload()">Nochmal spielen</button></div>
+  <main class="app">
+    <header class="header">
+      <div class="logo" aria-hidden="true">🧠</div>
+      <div>
+        <h1>Memory</h1>
+        <p class="subtitle" id="subtitle">Solo · 4×4 · 8 Paare</p>
+      </div>
+    </header>
 
-<script>
-  const EMOJIS = ["🍎","🍌","🍇","🍒","🍓","🥑","🍆","🌽","🥕","🍄","🍕","🍔","🍟","🌮","🍣","🍦",
-                  "🍩","🍪","🎂","☕","🍵","🍺","🚗","🚀","✈️","⛵","🚂","🐝","🦋","🐙","🦜","🐼"];
-  let deck = [], first = null, lock = false, moves = 0, matched = 0, mode = "solo";
-  let pScore = 0, aScore = 0, seconds = 0, timer = null, aiKnown = {}, playerTurn = true;
-  let cols = 8, pairs = 32;
+    <section class="panel" aria-labelledby="setup-title">
+      <h2 class="section-title" id="setup-title">Spiel einstellen</h2>
+      <form id="setup-form">
+        <div class="settings-grid">
+          <fieldset>
+            <legend>Spielmodus</legend>
+            <div class="mode-options">
+              <label><input type="radio" name="mode" id="mode-solo" value="solo" checked> Solo</label>
+              <label><input type="radio" name="mode" id="mode-ai" value="ai"> Gegen KI</label>
+            </div>
+          </fieldset>
 
-  function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+          <div>
+            <label class="setting-label" for="size">Spielfeld</label>
+            <select id="size">
+              <option value="4" selected>4×4, 8 Paare</option>
+              <option value="6">6×6, 18 Paare</option>
+              <option value="8">8×8, 32 Paare</option>
+            </select>
+          </div>
 
-  function start(){
-    clearInterval(timer); seconds=0; moves=0; matched=0; pScore=0; aScore=0; first=null; lock=false;
-    aiKnown={}; playerTurn=true; document.getElementById("overlay").classList.remove("show");
-    document.getElementById("time").textContent="0:00";
-    timer=setInterval(()=>{ seconds++; document.getElementById("time").textContent=Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0"); },1000);
-    deck = shuffle([...EMOJIS.slice(0,pairs), ...EMOJIS.slice(0,pairs)]).map((e,i)=>({id:i,emoji:e,done:false}));
-    const board=document.getElementById("board");
-    board.style.gridTemplateColumns = "repeat("+cols+", 1fr)";
-    board.innerHTML="";
-    deck.forEach((c,i)=>{
-      const el=document.createElement("div");
-      el.className="card"; el.dataset.idx=i;
-      el.onclick=()=>flip(i,el);
-      board.appendChild(el);
-    });
-    updateStats(); msg(mode==="ai" ? "Du beginnst!" : "Viel Erfolg!");
-    document.getElementById("title").textContent = "🧠 Memory "+cols+"×"+cols+" ("+pairs+" Paare)";
-  }
+          <div id="level-row" hidden>
+            <label class="setting-label" for="level">KI-Stufe</label>
+            <select id="level">
+              <option value="leicht">Leicht, etwa 50 % Merkfähigkeit</option>
+              <option value="mittel" selected>Mittel, etwa 80 % Merkfähigkeit</option>
+              <option value="schwer">Schwer, alle beobachteten Karten</option>
+            </select>
+          </div>
+        </div>
 
-  function updateStats(){
-    document.getElementById("moves").textContent=moves;
-    document.getElementById("p-score").textContent=pScore;
-    document.getElementById("a-score").textContent=aScore;
-    document.getElementById("a-score").parentElement.style.display = mode==="ai" ? "inline" : "none";
-  }
+        <p class="instructions" id="instructions">
+          <strong>So geht's:</strong> Decke zwei verschiedene Karten auf. Ein Paar gibt einen Punkt und einen weiteren Versuch.
+          Die Uhr startet mit der ersten Karte. Im KI-Modus wechselt nach einem Fehlversuch der Spieler.
+        </p>
+        <p class="best-line" id="setup-best"></p>
+        <p class="storage-note" id="storage-note" hidden>
+          Lokales Speichern ist nicht verfügbar. Das Spiel funktioniert trotzdem. Bestleistungen bleiben nur in dieser geöffneten Seite erhalten.
+        </p>
+        <button class="primary" id="start-button" type="submit">Spiel starten</button>
+      </form>
+    </section>
 
-  function msg(t){ document.getElementById("message").textContent=t; }
+    <section class="game-panel" id="game-panel" aria-label="Memory-Spiel" hidden>
+      <div class="stats" aria-label="Spielstand">
+        <div class="stat"><span>Zeit</span><strong id="time">0:00</strong></div>
+        <div class="stat"><span id="attempts-label">Versuche</span><strong id="attempts">0</strong></div>
+        <div class="stat"><span>Paare:</span><strong id="pairs">0 / 8</strong></div>
+        <div class="stat" id="player-score-stat" hidden><span>Deine Punkte</span><strong id="player-score">0</strong></div>
+        <div class="stat" id="ai-score-stat" hidden><span>KI-Punkte</span><strong id="ai-score">0</strong></div>
+        <div class="stat" id="best-stat"><span>Beste Solo-Runde</span><strong id="best">-</strong></div>
+      </div>
+      <p class="note" id="attempts-note" hidden>Der Versuchszähler zählt beide Spieler zusammen.</p>
 
-  function flip(i, el){
-    if(lock || deck[i].done || el.classList.contains("flipped")) return;
-    if(mode==="ai" && !playerTurn) return;
-    reveal(i, el);
-  }
+      <div class="turn-indicator" id="turn-indicator" data-turn="player" role="status" aria-live="polite">
+        <span class="turn-dot" aria-hidden="true"></span>
+        <strong id="turn-text">Du bist dran</strong>
+      </div>
+      <p class="message" id="message" role="status" aria-live="polite"></p>
 
-  function reveal(i, el){
-    el=el||document.querySelector('.card[data-idx="'+i+'"]');
-    el.classList.add("flipped"); el.textContent=deck[i].emoji;
-    if(!first){ first={i, el}; remember(deck[i].emoji, i); return; }
-    moves++; updateStats();
-    remember(deck[i].emoji, i);
-    if(deck[first.i].emoji===deck[i].emoji){
-      first.el.classList.add("matched"); el.classList.add("matched");
-      deck[first.i].done=deck[i].done=true;
-      delete aiKnown[deck[i].emoji];
-      if(mode==="ai"){ if(playerTurn) pScore++; else aScore++; }
-      matched++; first=null; updateStats();
-      if(matched===pairs) return end();
-      if(mode!=="ai" || playerTurn) return;
-      setTimeout(aiMove, 700);
-    } else {
-      lock=true;
-      const a=first.el; first=null;
-      setTimeout(()=>{ [a,el].forEach(e=>{ e.classList.remove("flipped"); e.textContent=""; }); lock=false;
-        if(mode==="ai"){ playerTurn=!playerTurn; msg(playerTurn?"Du bist dran!":"KI ist dran..."); if(!playerTurn) setTimeout(aiMove,800); }
-      }, 800);
-    }
-  }
+      <section class="result" id="result" aria-labelledby="result-title" hidden>
+        <h2 id="result-title" tabindex="-1"></h2>
+        <p id="result-summary"></p>
+        <dl class="result-grid">
+          <div><dt>Zeit</dt><dd id="result-time"></dd></div>
+          <div><dt id="result-attempts-label">Versuche</dt><dd id="result-attempts"></dd></div>
+          <div><dt>Paare</dt><dd id="result-pairs"></dd></div>
+          <div id="result-score-row" hidden><dt>Punkte</dt><dd id="result-score"></dd></div>
+          <div id="result-level-row" hidden><dt>KI-Stufe</dt><dd id="result-level"></dd></div>
+          <div id="result-best-row"><dt>Solo-Bestleistung</dt><dd id="result-best"></dd></div>
+        </dl>
+        <button class="primary" id="again-button" type="button">Nochmal spielen</button>
+      </section>
 
-  // KI-Gedächtnis: nur Positionen, die wirklich aufgedeckt wurden (20% Vergessens-Chance)
-  function remember(emoji, i){
-    if(mode!=="ai") return;
-    if(Math.random()<0.20) return; // vergisst die Karte manchmal
-    if(!aiKnown[emoji]) aiKnown[emoji]=[];
-    if(!aiKnown[emoji].includes(i)) aiKnown[emoji].push(i);
-  }
+      <div class="board" id="board" role="group" aria-label="Memory-Spielfeld"></div>
+    </section>
 
-  function aiPick(){
-    // nur Karten, die die KI noch nie aufgedeckt gesehen hat
-    return deck.map((c,i)=>i).filter(i=>!deck[i].done && !((aiKnown[deck[i].emoji]||[]).includes(i)) && !document.querySelector('.card[data-idx="'+i+'"]').classList.contains("flipped"));
-  }
+    <noscript><p class="noscript">Bitte aktiviere JavaScript, um Memory zu spielen.</p></noscript>
+  </main>
 
-  function knownPair(){
-    for(const k of Object.keys(aiKnown)){
-      const opts=aiKnown[k].filter(i=>!deck[i].done);
-      if(opts.length>=2) return [opts[0], opts[1]];
-    }
-    return null;
-  }
+  <script>
+    (() => {
+      "use strict";
 
-  function aiMove(){
-    if(matched===pairs) return;
-    let pair = knownPair();
-    if(pair){ delete aiKnown[deck[pair[0]].emoji]; reveal(pair[0]); setTimeout(()=>reveal(pair[1]),650); return; }
-    const fresh = aiPick();
-    if(fresh.length<1){
-      // alles schon mal gesehen: unter den bekannten Positionen wählen
-      const rest = deck.map((c,i)=>i).filter(i=>!deck[i].done && !document.querySelector('.card[data-idx="'+i+'"]').classList.contains("flipped"));
-      if(rest.length<2) return;
-      const a=rest[Math.floor(Math.random()*rest.length)];
-      const b=rest.filter(x=>x!==a); reveal(a); setTimeout(()=>reveal(b[Math.floor(Math.random()*b.length)]),650);
-      return;
-    }
-    const a=fresh[Math.floor(Math.random()*fresh.length)];
-    reveal(a);
-    setTimeout(()=>{
-      // nach dem Aufdecken: nur einen Partner nutzen, den die KI auch wirklich schon gesehen hat
-      const p = knownPair();
-      if(p){ delete aiKnown[deck[p[0]].emoji]; reveal(p[0]); setTimeout(()=>reveal(p[1]),450); return; }
-      const more = aiPick().filter(x=>x!==a);
-      if(more.length) reveal(more[Math.floor(Math.random()*more.length)]);
-      else { const rest = deck.map((c,i)=>i).filter(i=>!deck[i].done && !document.querySelector('.card[data-idx="'+i+'"]').classList.contains("flipped") && i!==a); if(rest.length) reveal(rest[0]); }
-    },650);
-  }
+      const MOTIFS = [
+        { emoji: "🍎", name: "Apfel" },
+        { emoji: "🍌", name: "Banane" },
+        { emoji: "🍇", name: "Weintrauben" },
+        { emoji: "🍒", name: "Kirschen" },
+        { emoji: "🍓", name: "Erdbeere" },
+        { emoji: "🥑", name: "Avocado" },
+        { emoji: "🍆", name: "Aubergine" },
+        { emoji: "🌽", name: "Mais" },
+        { emoji: "🥕", name: "Karotte" },
+        { emoji: "🍄", name: "Pilz" },
+        { emoji: "🍕", name: "Pizza" },
+        { emoji: "🍔", name: "Hamburger" },
+        { emoji: "🍟", name: "Pommes" },
+        { emoji: "🌮", name: "Taco" },
+        { emoji: "🍣", name: "Sushi" },
+        { emoji: "🍦", name: "Eis" },
+        { emoji: "🍩", name: "Donut" },
+        { emoji: "🍪", name: "Keks" },
+        { emoji: "🎂", name: "Kuchen" },
+        { emoji: "☕", name: "Kaffee" },
+        { emoji: "🍵", name: "Tee" },
+        { emoji: "🍺", name: "Bier" },
+        { emoji: "🚗", name: "Auto" },
+        { emoji: "🚀", name: "Rakete" },
+        { emoji: "✈️", name: "Flugzeug" },
+        { emoji: "⛵", name: "Segelboot" },
+        { emoji: "🚂", name: "Zug" },
+        { emoji: "🐝", name: "Biene" },
+        { emoji: "🦋", name: "Schmetterling" },
+        { emoji: "🐙", name: "Oktopus" },
+        { emoji: "🦜", name: "Papagei" },
+        { emoji: "🐼", name: "Panda" }
+      ];
 
-  function end(){
-    clearInterval(timer);
-    const o=document.getElementById("overlay");
-    const title=document.getElementById("overlay-title"), text=document.getElementById("overlay-text");
-    if(mode==="solo"){ title.textContent="🎉 Gewonnen!"; text.textContent=pairs+" Paare in "+moves+" Zügen und "+Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0")+"."; }
-    else { if(pScore>aScore){ title.textContent="🎉 Du gewinnst!"; } else if(aScore>pScore){ title.textContent="🤖 Die KI gewinnt!"; } else { title.textContent="🤝 Unentschieden!"; }
-      text.textContent="Du: "+pScore+" – KI: "+aScore+" ("+moves+" Züge gesamt)"; }
-    o.classList.add("show");
-  }
+      const SIZES = {
+        4: { pairs: 8 },
+        6: { pairs: 18 },
+        8: { pairs: 32 }
+      };
 
-  document.getElementById("btn-solo").onclick=e=>{ mode="solo"; e.target.classList.add("active"); document.getElementById("btn-ai").classList.remove("active"); start(); };
-  document.getElementById("btn-ai").onclick=e=>{ mode="ai"; e.target.classList.add("active"); document.getElementById("btn-solo").classList.remove("active"); start(); };
-  document.getElementById("btn-new").onclick=start;
-  document.getElementById("size").onchange=e=>{ cols=parseInt(e.target.value); pairs=cols*cols/2; start(); };
-  start();
-</script>
+      const LEVELS = {
+        leicht: { label: "Leicht", memoryRate: 0.5 },
+        mittel: { label: "Mittel", memoryRate: 0.8 },
+        schwer: { label: "Schwer", memoryRate: 1 }
+      };
+
+      const DEFAULT_SETTINGS = { mode: "solo", size: 4, level: "mittel" };
+      const STORAGE_KEY = "memory-solo-best-v1";
+
+      const el = {
+        subtitle: document.getElementById("subtitle"),
+        form: document.getElementById("setup-form"),
+        modeSolo: document.getElementById("mode-solo"),
+        modeAi: document.getElementById("mode-ai"),
+        size: document.getElementById("size"),
+        level: document.getElementById("level"),
+        levelRow: document.getElementById("level-row"),
+        setupBest: document.getElementById("setup-best"),
+        storageNote: document.getElementById("storage-note"),
+        startButton: document.getElementById("start-button"),
+        gamePanel: document.getElementById("game-panel"),
+        time: document.getElementById("time"),
+        attempts: document.getElementById("attempts"),
+        attemptsLabel: document.getElementById("attempts-label"),
+        attemptsNote: document.getElementById("attempts-note"),
+        pairs: document.getElementById("pairs"),
+        playerScoreStat: document.getElementById("player-score-stat"),
+        playerScore: document.getElementById("player-score"),
+        aiScoreStat: document.getElementById("ai-score-stat"),
+        aiScore: document.getElementById("ai-score"),
+        bestStat: document.getElementById("best-stat"),
+        best: document.getElementById("best"),
+        turnIndicator: document.getElementById("turn-indicator"),
+        turnText: document.getElementById("turn-text"),
+        message: document.getElementById("message"),
+        result: document.getElementById("result"),
+        resultTitle: document.getElementById("result-title"),
+        resultSummary: document.getElementById("result-summary"),
+        resultTime: document.getElementById("result-time"),
+        resultAttemptsLabel: document.getElementById("result-attempts-label"),
+        resultAttempts: document.getElementById("result-attempts"),
+        resultPairs: document.getElementById("result-pairs"),
+        resultScoreRow: document.getElementById("result-score-row"),
+        resultScore: document.getElementById("result-score"),
+        resultLevelRow: document.getElementById("result-level-row"),
+        resultLevel: document.getElementById("result-level"),
+        resultBestRow: document.getElementById("result-best-row"),
+        resultBest: document.getElementById("result-best"),
+        againButton: document.getElementById("again-button"),
+        board: document.getElementById("board")
+      };
+
+      let game = null;
+      let committedSettings = { ...DEFAULT_SETTINGS };
+      let generation = 0;
+      let clockInterval = null;
+      const pendingTimeouts = new Set();
+      let storageOkay = true;
+
+      const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+      let reducedMotion = motionQuery.matches;
+
+      function updateMotionPreference(event) {
+        reducedMotion = event.matches;
+      }
+
+      if (typeof motionQuery.addEventListener === "function") {
+        motionQuery.addEventListener("change", updateMotionPreference);
+      } else if (typeof motionQuery.addListener === "function") {
+        motionQuery.addListener(updateMotionPreference);
+      }
+
+      function delay(normalMilliseconds, reducedMilliseconds) {
+        return reducedMotion ? reducedMilliseconds : normalMilliseconds;
+      }
+
+      function sanitizeSettings(settings) {
+        const size = Number(settings.size);
+        return {
+          mode: settings.mode === "ai" ? "ai" : "solo",
+          size: SIZES[size] ? size : 4,
+          level: LEVELS[settings.level] ? settings.level : "mittel"
+        };
+      }
+
+      function readControls() {
+        return sanitizeSettings({
+          mode: el.modeAi.checked ? "ai" : "solo",
+          size: Number(el.size.value),
+          level: el.level.value
+        });
+      }
+
+      function syncControls(settings) {
+        el.modeSolo.checked = settings.mode === "solo";
+        el.modeAi.checked = settings.mode === "ai";
+        el.size.value = String(settings.size);
+        el.level.value = settings.level;
+        updateSetupDetails(settings);
+      }
+
+      function formatTime(milliseconds, withTenths = false) {
+        const safeMilliseconds = Math.max(0, Number.isFinite(milliseconds) ? milliseconds : 0);
+        const totalSeconds = Math.floor(safeMilliseconds / 1000);
+        const minutes = Math.floor(totalSeconds / 60);
+        const seconds = totalSeconds % 60;
+        const base = minutes + ":" + String(seconds).padStart(2, "0");
+        if (!withTenths) return base;
+        const tenths = Math.floor((safeMilliseconds % 1000) / 100);
+        return base + "," + tenths;
+      }
+
+      function formatBest(entry) {
+        if (!entry) return "noch keine";
+        const attemptWord = entry.attempts === 1 ? "Versuch" : "Versuche";
+        return entry.attempts + " " + attemptWord + ", " + formatTime(entry.timeMs, true);
+      }
+
+      function validBest(entry) {
+        return entry && Number.isInteger(entry.attempts) && entry.attempts > 0 &&
+          Number.isFinite(entry.timeMs) && entry.timeMs >= 0;
+      }
+
+      function loadBests() {
+        let raw;
+        try {
+          raw = window.localStorage.getItem(STORAGE_KEY);
+        } catch (error) {
+          storageOkay = false;
+          return {};
+        }
+        if (!raw) return {};
+
+        try {
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+          const loaded = {};
+          for (const size of [4, 6, 8]) {
+            if (validBest(parsed[size])) {
+              loaded[size] = { attempts: parsed[size].attempts, timeMs: parsed[size].timeMs };
+            }
+          }
+          return loaded;
+        } catch (error) {
+          return {};
+        }
+      }
+
+      let bests = loadBests();
+
+      function updateStorageNote() {
+        el.storageNote.hidden = storageOkay;
+      }
+
+      function saveBests() {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(bests));
+        } catch (error) {
+          storageOkay = false;
+          updateStorageNote();
+        }
+      }
+
+      function isBetter(candidate, existing) {
+        if (!existing) return true;
+        if (candidate.attempts !== existing.attempts) return candidate.attempts < existing.attempts;
+        return candidate.timeMs < existing.timeMs;
+      }
+
+      function updateSetupDetails(settings) {
+        const config = SIZES[settings.size];
+        const modeLabel = settings.mode === "ai" ? "Gegen KI" : "Solo";
+        el.subtitle.textContent = modeLabel + " · " + settings.size + "×" + settings.size + " · " + config.pairs + " Paare";
+        el.levelRow.hidden = settings.mode !== "ai";
+
+        if (settings.mode === "solo") {
+          el.setupBest.textContent = "Solo-Bestleistung für " + settings.size + "×" + settings.size + ": " + formatBest(bests[settings.size]);
+        } else {
+          el.setupBest.textContent = "KI-Stufe: " + LEVELS[settings.level].label + ". Solo-Bestleistungen werden getrennt nach Spielfeldgröße gespeichert.";
+        }
+      }
+
+      function updateBestDisplay() {
+        if (!game) return;
+        const settings = game.settings;
+        const solo = settings.mode === "solo";
+        el.bestStat.hidden = !solo;
+        if (solo) el.best.textContent = formatBest(bests[settings.size]);
+        updateSetupDetails(committedSettings);
+      }
+
+      function clearClock() {
+        if (clockInterval !== null) {
+          clearInterval(clockInterval);
+          clockInterval = null;
+        }
+      }
+
+      function clearPendingTimeouts() {
+        for (const timeoutId of pendingTimeouts) clearTimeout(timeoutId);
+        pendingTimeouts.clear();
+      }
+
+      function invalidateRound() {
+        generation += 1;
+        clearClock();
+        clearPendingTimeouts();
+      }
+
+      function later(callback, milliseconds) {
+        const owner = game;
+        const token = generation;
+        const timeoutId = setTimeout(() => {
+          pendingTimeouts.delete(timeoutId);
+          if (token !== generation || owner !== game) return;
+          callback();
+        }, milliseconds);
+        pendingTimeouts.add(timeoutId);
+        return timeoutId;
+      }
+
+      function elapsedMilliseconds() {
+        if (!game || !game.clockStarted) return 0;
+        const end = game.status === "over" && game.endedAt !== null ? game.endedAt : Date.now();
+        return Math.max(0, end - game.startedAt);
+      }
+
+      function updateClock() {
+        el.time.textContent = formatTime(elapsedMilliseconds());
+      }
+
+      function startClock() {
+        if (!game || game.clockStarted || game.status !== "playing") return;
+        game.clockStarted = true;
+        game.startedAt = Date.now();
+        const owner = game;
+        const token = generation;
+        updateClock();
+        clockInterval = setInterval(() => {
+          if (token !== generation || owner !== game || owner.status !== "playing") return;
+          updateClock();
+        }, 250);
+      }
+
+      function shuffle(items) {
+        for (let index = items.length - 1; index > 0; index -= 1) {
+          const other = Math.floor(Math.random() * (index + 1));
+          [items[index], items[other]] = [items[other], items[index]];
+        }
+        return items;
+      }
+
+      function setMessage(text) {
+        el.message.textContent = text;
+      }
+
+      function updateTurnIndicator() {
+        if (!game) return;
+        const turn = game.status === "over" ? "over" : game.currentTurn;
+        el.turnIndicator.dataset.turn = turn;
+        if (game.status === "over") {
+          el.turnText.textContent = "Runde beendet";
+        } else {
+          el.turnText.textContent = game.currentTurn === "ai" ? "KI ist dran" : "Du bist dran";
+        }
+      }
+
+      function updateStats() {
+        if (!game) return;
+        const aiMode = game.settings.mode === "ai";
+        el.time.textContent = formatTime(elapsedMilliseconds());
+        el.attempts.textContent = String(game.attempts);
+        el.attemptsLabel.textContent = aiMode ? "Versuche (beide)" : "Versuche";
+        el.attemptsNote.hidden = !aiMode;
+        el.pairs.textContent = game.matchedPairs + " / " + game.totalPairs;
+        el.playerScoreStat.hidden = !aiMode;
+        el.aiScoreStat.hidden = !aiMode;
+        el.playerScore.textContent = String(game.scores.player);
+        el.aiScore.textContent = String(game.scores.ai);
+        updateBestDisplay();
+      }
+
+      function renderCard(index) {
+        if (!game) return;
+        const card = game.deck[index];
+        const refs = game.cardElements[index];
+        const visible = card.visible || card.matched;
+        refs.button.classList.toggle("is-visible", visible);
+        refs.button.classList.toggle("is-matched", card.matched);
+        refs.button.setAttribute("aria-pressed", visible ? "true" : "false");
+        refs.button.setAttribute("aria-disabled", card.matched ? "true" : "false");
+
+        if (visible) {
+          const motif = MOTIFS[card.motifId];
+          refs.front.textContent = motif.emoji;
+          refs.button.setAttribute(
+            "aria-label",
+            "Karte " + (index + 1) + ": " + motif.name + (card.matched ? ", gefundenes Paar" : "")
+          );
+        } else {
+          refs.front.textContent = "";
+          refs.button.setAttribute("aria-label", "Karte " + (index + 1) + ", verdeckt");
+        }
+      }
+
+      function buildBoard() {
+        el.board.textContent = "";
+        el.board.dataset.size = String(game.settings.size);
+        el.board.style.setProperty("--cols", game.settings.size);
+        el.board.setAttribute("aria-label", "Memory-Spielfeld, " + game.settings.size + " mal " + game.settings.size);
+        const owner = game;
+
+        game.deck.forEach((card, index) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "card";
+          button.dataset.index = String(index);
+          button.setAttribute("aria-label", "Karte " + (index + 1) + ", verdeckt");
+          button.setAttribute("aria-pressed", "false");
+          button.setAttribute("aria-disabled", "false");
+
+          const inner = document.createElement("span");
+          inner.className = "card-inner";
+          inner.setAttribute("aria-hidden", "true");
+
+          const back = document.createElement("span");
+          back.className = "card-face card-back";
+
+          const front = document.createElement("span");
+          front.className = "card-face card-front";
+
+          inner.appendChild(back);
+          inner.appendChild(front);
+          button.appendChild(inner);
+          button.addEventListener("click", () => {
+            if (game === owner) playerFlip(index);
+          });
+          el.board.appendChild(button);
+          game.cardElements.push({ button, front });
+        });
+      }
+
+      function startGame(settings) {
+        const next = sanitizeSettings(settings || readControls());
+        invalidateRound();
+        committedSettings = { ...next };
+        syncControls(committedSettings);
+
+        const pairCount = SIZES[next.size].pairs;
+        const cards = [];
+        for (let motifId = 0; motifId < pairCount; motifId += 1) {
+          cards.push({ motifId }, { motifId });
+        }
+        shuffle(cards);
+
+        game = {
+          settings: { ...next },
+          deck: cards.map((card, index) => ({
+            motifId: card.motifId,
+            index,
+            visible: false,
+            matched: false
+          })),
+          totalPairs: pairCount,
+          status: "playing",
+          phase: "awaiting-first",
+          currentTurn: "player",
+          firstIndex: null,
+          secondIndex: null,
+          attempts: 0,
+          scores: { player: 0, ai: 0 },
+          matchedPairs: 0,
+          memory: new Map(),
+          clockStarted: false,
+          startedAt: 0,
+          endedAt: null,
+          cardElements: []
+        };
+
+        el.result.hidden = true;
+        el.gamePanel.hidden = false;
+        el.startButton.textContent = "Neu starten";
+        buildBoard();
+        updateStats();
+        updateTurnIndicator();
+        setMessage(next.mode === "ai"
+          ? "Du beginnst. Decke die erste Karte auf, dann startet die Uhr."
+          : "Decke die erste Karte auf. Die Uhr startet dabei.");
+      }
+
+      function canPlayerAct() {
+        return game && game.status === "playing" && game.currentTurn === "player" &&
+          (game.phase === "awaiting-first" || game.phase === "awaiting-second");
+      }
+
+      function canAiAct() {
+        return game && game.status === "playing" && game.settings.mode === "ai" &&
+          game.currentTurn === "ai" && game.phase === "ai";
+      }
+
+      function playerFlip(index) {
+        if (!canPlayerAct()) return;
+        const card = game.deck[index];
+        if (!card || card.matched || card.visible || game.firstIndex === index) return;
+        revealCard(index);
+      }
+
+      function observeCard(index) {
+        if (!game || game.settings.mode !== "ai" || game.memory.has(index)) return;
+        const rate = LEVELS[game.settings.level].memoryRate;
+        if (rate === 1 || Math.random() < rate) {
+          game.memory.set(index, game.deck[index].motifId);
+        }
+      }
+
+      function revealCard(index) {
+        if (!game || game.status !== "playing" || game.phase === "resolving" || game.phase === "over") return false;
+        const card = game.deck[index];
+        if (!card || card.matched || card.visible || game.firstIndex === index || game.secondIndex !== null) return false;
+
+        startClock();
+        card.visible = true;
+        renderCard(index);
+        observeCard(index);
+
+        if (game.firstIndex === null) {
+          game.firstIndex = index;
+          game.phase = game.currentTurn === "ai" ? "ai" : "awaiting-second";
+          setMessage(game.currentTurn === "ai" ? "Die KI deckt ihre erste Karte auf." : "Wähle jetzt eine zweite, andere Karte.");
+          updateTurnIndicator();
+          return true;
+        }
+
+        const firstIndex = game.firstIndex;
+        game.secondIndex = index;
+        game.phase = "resolving";
+        game.attempts += 1;
+        updateStats();
+
+        if (game.deck[firstIndex].motifId === card.motifId) {
+          resolveMatch(firstIndex, index);
+        } else {
+          resolveMismatch(firstIndex, index);
+        }
+        return true;
+      }
+
+      function resolveMatch(firstIndex, secondIndex) {
+        const actor = game.currentTurn;
+        const firstCard = game.deck[firstIndex];
+        const secondCard = game.deck[secondIndex];
+        firstCard.matched = true;
+        secondCard.matched = true;
+        firstCard.visible = true;
+        secondCard.visible = true;
+        game.scores[actor] += 1;
+        game.matchedPairs += 1;
+        game.memory.delete(firstIndex);
+        game.memory.delete(secondIndex);
+        game.firstIndex = null;
+        game.secondIndex = null;
+        renderCard(firstIndex);
+        renderCard(secondIndex);
+        updateStats();
+
+        if (game.matchedPairs === game.totalPairs) {
+          endGame();
+          return;
+        }
+
+        game.phase = actor === "ai" ? "ai" : "awaiting-first";
+        if (actor === "ai") {
+          setMessage("Die KI hat ein Paar gefunden, bekommt einen Punkt und ist nochmal dran.");
+          updateTurnIndicator();
+          later(performAiFirst, delay(700, 180));
+        } else {
+          setMessage(game.settings.mode === "ai"
+            ? "Du hast ein Paar gefunden, bekommst einen Punkt und bist nochmal dran."
+            : "Paar gefunden! Du bekommst einen Punkt und bist nochmal dran.");
+          updateTurnIndicator();
+        }
+      }
+
+      function resolveMismatch(firstIndex, secondIndex) {
+        const actor = game.currentTurn;
+        setMessage(actor === "ai" ? "Die KI hat kein Paar gefunden." : "Keine Übereinstimmung.");
+        updateTurnIndicator();
+
+        later(() => {
+          if (!game || game.status !== "playing" || game.phase !== "resolving" ||
+              game.firstIndex !== firstIndex || game.secondIndex !== secondIndex) return;
+
+          game.deck[firstIndex].visible = false;
+          game.deck[secondIndex].visible = false;
+          renderCard(firstIndex);
+          renderCard(secondIndex);
+          game.firstIndex = null;
+          game.secondIndex = null;
+
+          if (game.settings.mode === "ai") {
+            game.currentTurn = actor === "player" ? "ai" : "player";
+          }
+          game.phase = game.currentTurn === "ai" ? "ai" : "awaiting-first";
+
+          if (game.currentTurn === "ai") {
+            setMessage("KI ist dran.");
+            updateTurnIndicator();
+            later(performAiFirst, delay(550, 160));
+          } else {
+            setMessage(game.settings.mode === "ai" ? "Du bist dran." : "Decke zwei neue Karten auf.");
+            updateTurnIndicator();
+          }
+        }, delay(900, 160));
+      }
+
+      function availableIndex(index, excludedIndex = -1) {
+        return index !== excludedIndex && game && game.deck[index] &&
+          !game.deck[index].matched && !game.deck[index].visible;
+      }
+
+      function findKnownPair() {
+        const groups = new Map();
+        for (const [index, motifId] of game.memory) {
+          if (!availableIndex(index)) continue;
+          if (!groups.has(motifId)) groups.set(motifId, []);
+          groups.get(motifId).push(index);
+        }
+        for (const indices of groups.values()) {
+          if (indices.length >= 2) return [indices[0], indices[1]];
+        }
+        return null;
+      }
+
+      function findKnownMate(firstIndex) {
+        const visibleMotif = game.deck[firstIndex].motifId;
+        for (const [index, motifId] of game.memory) {
+          if (index !== firstIndex && motifId === visibleMotif && availableIndex(index, firstIndex)) {
+            return index;
+          }
+        }
+        return null;
+      }
+
+      function randomAvailable(excludedIndex = -1, preferUnknown = true) {
+        const available = [];
+        for (let index = 0; index < game.deck.length; index += 1) {
+          if (availableIndex(index, excludedIndex)) available.push(index);
+        }
+        if (available.length === 0) return null;
+        const unknown = available.filter(index => !game.memory.has(index));
+        const pool = preferUnknown && unknown.length > 0 ? unknown : available;
+        return pool[Math.floor(Math.random() * pool.length)];
+      }
+
+      function chooseAiFirst() {
+        const pair = findKnownPair();
+        if (pair) return pair[0];
+        return randomAvailable(-1, true);
+      }
+
+      function chooseAiSecond(firstIndex) {
+        const mate = findKnownMate(firstIndex);
+        if (mate !== null) return mate;
+        return randomAvailable(firstIndex, true);
+      }
+
+      function performAiFirst() {
+        if (!canAiAct() || game.firstIndex !== null) return;
+        const firstIndex = chooseAiFirst();
+        if (firstIndex === null || !revealCard(firstIndex)) return;
+
+        const owner = game;
+        const token = generation;
+        const expectedFirst = game.firstIndex;
+        later(() => {
+          if (owner !== game || token !== generation || !canAiAct() ||
+              game.firstIndex !== expectedFirst || game.secondIndex !== null) return;
+          const secondIndex = chooseAiSecond(expectedFirst);
+          if (secondIndex === null || secondIndex === expectedFirst) return;
+          revealCard(secondIndex);
+        }, delay(650, 180));
+      }
+
+      function endGame() {
+        if (!game || game.status !== "playing") return;
+        game.status = "over";
+        game.phase = "over";
+        game.endedAt = Date.now();
+        game.firstIndex = null;
+        game.secondIndex = null;
+        clearClock();
+        clearPendingTimeouts();
+        updateClock();
+        updateStats();
+        updateTurnIndicator();
+
+        const settings = game.settings;
+        const aiMode = settings.mode === "ai";
+        const finalTime = elapsedMilliseconds();
+        let title;
+        let summary;
+
+        if (!aiMode) {
+          title = "Geschafft!";
+          summary = "Du hast alle " + game.totalPairs + " Paare gefunden.";
+        } else if (game.scores.player > game.scores.ai) {
+          title = "Du gewinnst!";
+          summary = "Endstand: Du " + game.scores.player + ", KI " + game.scores.ai + ".";
+        } else if (game.scores.ai > game.scores.player) {
+          title = "Die KI gewinnt!";
+          summary = "Endstand: Du " + game.scores.player + ", KI " + game.scores.ai + ".";
+        } else {
+          title = "Unentschieden!";
+          summary = "Beide haben " + game.scores.player + " Paare gefunden.";
+        }
+
+        el.resultTitle.textContent = title;
+        el.resultSummary.textContent = summary;
+        el.resultTime.textContent = formatTime(finalTime, true);
+        el.resultAttemptsLabel.textContent = aiMode ? "Versuche (beide)" : "Versuche";
+        el.resultAttempts.textContent = String(game.attempts);
+        el.resultPairs.textContent = game.matchedPairs + " / " + game.totalPairs;
+        el.resultScoreRow.hidden = !aiMode;
+        el.resultScore.textContent = "Du " + game.scores.player + " : " + game.scores.ai + " KI";
+        el.resultLevelRow.hidden = !aiMode;
+        el.resultLevel.textContent = LEVELS[settings.level].label;
+        el.resultBestRow.hidden = aiMode;
+
+        if (!aiMode) {
+          const candidate = { attempts: game.attempts, timeMs: finalTime };
+          const previous = bests[settings.size];
+          if (isBetter(candidate, previous)) {
+            bests[settings.size] = candidate;
+            saveBests();
+            el.resultBest.textContent = "Neue Bestleistung: " + formatBest(candidate);
+          } else {
+            el.resultBest.textContent = formatBest(previous);
+          }
+        }
+
+        updateBestDisplay();
+        updateStorageNote();
+        el.result.hidden = false;
+        el.startButton.textContent = "Neu starten";
+        setMessage("Die Runde ist beendet.");
+        el.resultTitle.focus();
+      }
+
+      function confirmRestart() {
+        return window.confirm("Möchtest du wirklich neu starten? Der aktuelle Spielstand geht dabei verloren.");
+      }
+
+      function handleSettingsChange() {
+        const next = readControls();
+        updateSetupDetails(next);
+
+        if (game && game.status === "playing") {
+          if (!confirmRestart()) {
+            syncControls(committedSettings);
+            return;
+          }
+          startGame(next);
+          return;
+        }
+
+        committedSettings = { ...next };
+        syncControls(committedSettings);
+        if (game && game.status === "over") el.startButton.textContent = "Mit Auswahl starten";
+      }
+
+      el.form.addEventListener("submit", event => {
+        event.preventDefault();
+        const next = readControls();
+        if (game && game.status === "playing" && !confirmRestart()) return;
+        startGame(next);
+      });
+
+      el.modeSolo.addEventListener("change", handleSettingsChange);
+      el.modeAi.addEventListener("change", handleSettingsChange);
+      el.size.addEventListener("change", handleSettingsChange);
+      el.level.addEventListener("change", handleSettingsChange);
+
+      el.againButton.addEventListener("click", () => {
+        if (!game || game.status !== "over") return;
+        const sameSettings = { ...game.settings };
+        startGame(sameSettings);
+      });
+
+      el.board.addEventListener("keydown", event => {
+        if (!game || !event.target.classList.contains("card")) return;
+        const keys = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"];
+        if (!keys.includes(event.key)) return;
+
+        const index = Number(event.target.dataset.index);
+        if (!game.cardElements[index] || game.cardElements[index].button !== event.target) return;
+        const size = game.settings.size;
+        const row = Math.floor(index / size);
+        const column = index % size;
+        let nextIndex = index;
+
+        if (event.key === "ArrowLeft" && column > 0) nextIndex = index - 1;
+        if (event.key === "ArrowRight" && column < size - 1) nextIndex = index + 1;
+        if (event.key === "ArrowUp" && row > 0) nextIndex = index - size;
+        if (event.key === "ArrowDown" && row < size - 1) nextIndex = index + size;
+        if (event.key === "Home") nextIndex = row * size;
+        if (event.key === "End") nextIndex = row * size + size - 1;
+
+        if (nextIndex !== index) {
+          event.preventDefault();
+          game.cardElements[nextIndex].button.focus();
+        }
+      });
+
+      syncControls(committedSettings);
+      updateStorageNote();
+    })();
+  </script>
 </body>
 </html>
