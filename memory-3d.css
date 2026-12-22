@@ -1,0 +1,462 @@
+/*
+ * Memory 3D - drop-in visual extension
+ * Requires no changes to the original game script.
+ * All effect selectors are gated by html[data-memory-3d="on"].
+ */
+
+.memory-3d-toggle-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 12px 0 2px;
+}
+
+.memory-3d-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #39506e;
+  border-radius: 10px;
+  background: #0b1120;
+  color: #e2e8f0;
+  font-size: 0.9rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.memory-3d-toggle input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: #5eead4;
+}
+
+.memory-3d-toggle:has(input:focus-visible) {
+  outline: 3px solid #fbbf24;
+  outline-offset: 3px;
+}
+
+.memory-3d-toggle-hint {
+  color: #b7c5da;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.memory-3d-stage {
+  position: relative;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+.memory-3d-confetti {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: none;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+html[data-memory-3d="off"] .memory-3d-confetti {
+  display: none !important;
+}
+
+/* Stage, matte and size-dependent perspective. */
+html[data-memory-3d="on"] .memory-3d-stage {
+  width: min(100%, 760px);
+  margin: 14px auto 4px;
+  padding: clamp(10px, 2.2vw, 20px);
+  perspective: 1400px;
+  transform-style: preserve-3d;
+}
+
+html[data-memory-3d="on"] .memory-3d-stage[data-size="8"] {
+  perspective: 1600px;
+}
+
+html[data-memory-3d="on"] .memory-3d-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 24px;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(94, 234, 212, 0.09), transparent 58%),
+    linear-gradient(145deg, #16243a, #0b1424 72%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    inset 0 -12px 24px rgba(0, 0, 0, 0.24),
+    0 24px 42px rgba(0, 0, 0, 0.34);
+  transform: translateZ(-30px);
+  pointer-events: none;
+}
+
+html[data-memory-3d="on"] .memory-3d-stage .board {
+  --memory-3d-board-angle: 5deg;
+  --memory-3d-pop: 14px;
+  --memory-3d-hover-z: 16px;
+  position: relative;
+  perspective: 1400px;
+  transform: rotateX(var(--memory-3d-board-angle));
+  transform-origin: 50% 100%;
+  transform-style: preserve-3d;
+  transition: transform 240ms ease;
+  will-change: transform;
+}
+
+html[data-memory-3d="on"] .memory-3d-stage .board[data-size="6"] {
+  --memory-3d-board-angle: 3.5deg;
+  --memory-3d-pop: 10px;
+  --memory-3d-hover-z: 12px;
+}
+
+html[data-memory-3d="on"] .memory-3d-stage .board[data-size="8"] {
+  --memory-3d-board-angle: 2deg;
+  --memory-3d-pop: 6px;
+  --memory-3d-hover-z: 8px;
+  perspective: 1600px;
+}
+
+/* Glass HUD without changing its layout or live regions. */
+html[data-memory-3d="on"] .game-panel.memory-3d-enhanced {
+  position: relative;
+  transform-style: preserve-3d;
+}
+
+html[data-memory-3d="on"] .stats .stat {
+  border-color: rgba(148, 163, 184, 0.28);
+  background: linear-gradient(145deg, rgba(30, 41, 59, 0.82), rgba(11, 17, 32, 0.76));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 10px 22px rgba(0, 0, 0, 0.24);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+html[data-memory-3d="on"] .turn-indicator {
+  border-color: rgba(94, 234, 212, 0.58);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 12px 24px rgba(0, 0, 0, 0.24);
+  transform-style: preserve-3d;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+html[data-memory-3d="on"] .turn-indicator[data-turn="ai"] {
+  border-color: rgba(251, 191, 36, 0.68);
+}
+
+html[data-memory-3d="on"] .turn-indicator.memory-3d-turn-pulse {
+  animation: memory-3d-turn-pulse 480ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Card body, hover lift and pointer tilt. JS writes only the custom properties. */
+html[data-memory-3d="on"] .board .card {
+  --memory-3d-rx: 0deg;
+  --memory-3d-ry: 0deg;
+  --memory-3d-y: 0px;
+  --memory-3d-z: 0px;
+  --memory-3d-specular-x: 130%;
+  transform: translate3d(0, var(--memory-3d-y), var(--memory-3d-z)) rotateX(var(--memory-3d-rx)) rotateY(var(--memory-3d-ry));
+  transform-style: preserve-3d;
+  transition: transform 160ms ease-out;
+}
+
+html[data-memory-3d="on"] .board .card::before {
+  content: "";
+  position: absolute;
+  inset: 3px -2px -4px;
+  border-radius: inherit;
+  background: linear-gradient(180deg, #1e293b, #070d18);
+  box-shadow: 0 10px 16px rgba(0, 0, 0, 0.34);
+  transform: translateZ(-7px);
+  pointer-events: none;
+}
+
+html[data-memory-3d="on"] .board .card:not(.is-matched):hover,
+html[data-memory-3d="on"] .board .card:not(.is-matched):focus-visible {
+  --memory-3d-y: -4px;
+  --memory-3d-z: var(--memory-3d-hover-z);
+}
+
+html[data-memory-3d="on"] .board .card:hover,
+html[data-memory-3d="on"] .board .card:focus-visible {
+  will-change: transform;
+}
+
+html[data-memory-3d="on"] .board .card:focus-visible {
+  outline: 3px solid #fbbf24;
+  outline-offset: 4px;
+}
+
+html[data-memory-3d="on"] .board .card .card-inner {
+  transform: rotateY(0deg);
+  transform-style: preserve-3d;
+  transition: transform 320ms cubic-bezier(0.2, 0.75, 0.25, 1);
+}
+
+html[data-memory-3d="on"] .board .card.is-visible .card-inner {
+  transform: rotateY(180deg);
+  animation: memory-3d-flip 340ms cubic-bezier(0.2, 0.72, 0.25, 1) backwards;
+}
+
+html[data-memory-3d="on"] .board .card.is-visible:not(.is-matched) .card-inner {
+  will-change: transform;
+}
+
+html[data-memory-3d="on"] .board .card:not(.is-visible):not(.is-matched):hover .card-inner {
+  transform: rotateY(0deg);
+}
+
+/* Cleanly separated faces, material depth and a moving specular highlight. */
+html[data-memory-3d="on"] .board .card .card-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transition: box-shadow 160ms ease, filter 180ms ease, transform 180ms ease;
+}
+
+html[data-memory-3d="on"] .board .card .card-back {
+  border-color: #46647f;
+  background-color: #1e3a5f;
+  background-image:
+    radial-gradient(circle, rgba(94, 234, 212, 0.32) 0 1px, transparent 1.5px),
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 6px),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.12), transparent 38%, rgba(0, 0, 0, 0.2)),
+    linear-gradient(145deg, #1e3a5f, #172554);
+  background-size: 10px 10px, 6px 6px, 100% 100%, 100% 100%;
+  box-shadow:
+    inset 0 0 0 2px rgba(148, 163, 184, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.13),
+    0 2px 0 #0b1728,
+    0 4px 0 #081222,
+    0 8px 14px rgba(0, 0, 0, 0.3);
+  transform: translateZ(1px);
+}
+
+html[data-memory-3d="on"] .board .card .card-back::before {
+  content: "";
+  position: absolute;
+  inset: 8%;
+  border: 1px solid rgba(94, 234, 212, 0.2);
+  border-radius: inherit;
+  box-shadow: inset 0 0 12px rgba(94, 234, 212, 0.05);
+  pointer-events: none;
+}
+
+html[data-memory-3d="on"] .board .card .card-back::after {
+  text-shadow: 0 1px 0 #081222, 0 0 12px rgba(94, 234, 212, 0.28);
+}
+
+html[data-memory-3d="on"] .board .card .card-front {
+  border-color: #cbd5e1;
+  background-color: #f8fafc;
+  background-image: linear-gradient(115deg, transparent 28%, rgba(255, 255, 255, 0.9) 46%, transparent 64%);
+  background-size: 250% 100%;
+  background-position: var(--memory-3d-specular-x) 0;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 2px 0 #cbd5e1,
+    0 7px 14px rgba(0, 0, 0, 0.24);
+  transform: translateZ(1px) rotateY(180deg);
+}
+
+html[data-memory-3d="on"] .board .card:not(.is-matched):hover .card-face,
+html[data-memory-3d="on"] .board .card:not(.is-matched):focus-visible .card-face {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 3px 0 rgba(8, 18, 34, 0.72),
+    0 16px 24px rgba(0, 0, 0, 0.38);
+}
+
+html[data-memory-3d="on"] .board .card.is-matched .card-front {
+  background-color: #d1fae5;
+  background-image: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.58) 48%, transparent 66%);
+  filter: saturate(0.72) brightness(0.95);
+  transform: translateZ(-4px) rotateY(180deg);
+}
+
+html[data-memory-3d="on"] .board[data-size="8"] .card.is-matched .card-front {
+  filter: saturate(0.55) brightness(0.93);
+  transform: translateZ(-2px) rotateY(180deg);
+}
+
+/* Short visual feedback only. The original game state remains untouched. */
+html[data-memory-3d="on"] .board .card.memory-3d-is-mismatch {
+  animation: memory-3d-shake 360ms ease-in-out;
+}
+
+html[data-memory-3d="on"] .board .card.memory-3d-just-matched {
+  animation: memory-3d-match-pop 460ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+html[data-memory-3d="on"] .board .card.memory-3d-ai-choice::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border: 2px solid #fbbf24;
+  border-radius: inherit;
+  box-shadow: 0 0 14px rgba(251, 191, 36, 0.38);
+  transform: translateZ(18px);
+  animation: memory-3d-ai-pulse 700ms ease-out both;
+  pointer-events: none;
+}
+
+/* Result depth and a pointer-transparent confetti layer. */
+html[data-memory-3d="on"] .result.memory-3d-result-active {
+  position: relative;
+  z-index: 5;
+  border-color: rgba(94, 234, 212, 0.62);
+  background: linear-gradient(145deg, rgba(16, 45, 53, 0.96), rgba(15, 23, 42, 0.94));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 18px 36px rgba(0, 0, 0, 0.34);
+  transform-style: preserve-3d;
+}
+
+html[data-memory-3d="on"] .result.memory-3d-result-active > * {
+  position: relative;
+  z-index: 1;
+}
+
+html[data-memory-3d="on"] .result.memory-3d-result-active::before,
+html[data-memory-3d="on"] .result.memory-3d-result-active::after {
+  content: "";
+  position: absolute;
+  top: -24px;
+  right: 22px;
+  z-index: 0;
+  width: 62px;
+  height: 82px;
+  border: 1px solid rgba(94, 234, 212, 0.44);
+  border-radius: 10px;
+  background: linear-gradient(145deg, #1e3a5f, #172554);
+  box-shadow: 0 12px 20px rgba(0, 0, 0, 0.32);
+  animation: memory-3d-stack-in 720ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  pointer-events: none;
+}
+
+html[data-memory-3d="on"] .result.memory-3d-result-active::before {
+  --memory-3d-stack-rotate: -13deg;
+  --memory-3d-stack-x: -12px;
+  transform: translateX(-12px) rotateY(-20deg) rotateZ(-13deg) translateZ(-8px);
+}
+
+html[data-memory-3d="on"] .result.memory-3d-result-active::after {
+  --memory-3d-stack-rotate: 10deg;
+  --memory-3d-stack-x: 8px;
+  transform: translateX(8px) rotateY(18deg) rotateZ(10deg) translateZ(4px);
+  animation-delay: 90ms;
+}
+
+html[data-memory-3d="on"] .game-panel.memory-3d-celebrating .memory-3d-confetti {
+  display: block;
+}
+
+@keyframes memory-3d-flip {
+  0% { transform: translateY(0) rotateY(0deg); }
+  48% { transform: translateY(-8px) rotateY(92deg); }
+  100% { transform: translateY(0) rotateY(180deg); }
+}
+
+@keyframes memory-3d-shake {
+  0%, 100% { transform: translate3d(0, var(--memory-3d-y), var(--memory-3d-z)) rotateX(var(--memory-3d-rx)) rotateY(var(--memory-3d-ry)); }
+  25% { transform: translate3d(-3px, var(--memory-3d-y), var(--memory-3d-z)) rotateX(var(--memory-3d-rx)) rotateY(calc(var(--memory-3d-ry) - 2deg)); }
+  55% { transform: translate3d(3px, var(--memory-3d-y), var(--memory-3d-z)) rotateX(var(--memory-3d-rx)) rotateY(calc(var(--memory-3d-ry) + 2deg)); }
+  78% { transform: translate3d(-2px, var(--memory-3d-y), var(--memory-3d-z)) rotateX(var(--memory-3d-rx)) rotateY(var(--memory-3d-ry)); }
+}
+
+@keyframes memory-3d-match-pop {
+  0%, 100% { transform: translate3d(0, var(--memory-3d-y), var(--memory-3d-z)) rotateX(var(--memory-3d-rx)) rotateY(var(--memory-3d-ry)); }
+  45% { transform: translate3d(0, calc(var(--memory-3d-y) - 3px), calc(var(--memory-3d-z) + var(--memory-3d-pop))) rotateX(var(--memory-3d-rx)) rotateY(var(--memory-3d-ry)); }
+}
+
+@keyframes memory-3d-turn-pulse {
+  0%, 100% { transform: perspective(900px) translateZ(0); }
+  45% { transform: perspective(900px) translateZ(14px); }
+}
+
+@keyframes memory-3d-ai-pulse {
+  0% { opacity: 0; }
+  35% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes memory-3d-stack-in {
+  0% { opacity: 0; transform: translateY(18px) rotateY(0deg) rotateZ(0deg) translateZ(-30px); }
+  100% { opacity: 0.78; transform: translateX(var(--memory-3d-stack-x)) rotateY(-12deg) rotateZ(var(--memory-3d-stack-rotate)) translateZ(0); }
+}
+
+@media (max-width: 600px) {
+  html[data-memory-3d="on"] .memory-3d-stage {
+    padding: 9px;
+  }
+
+  html[data-memory-3d="on"] .memory-3d-stage .board {
+    --memory-3d-board-angle: 2.5deg;
+  }
+
+  html[data-memory-3d="on"] .memory-3d-stage .board[data-size="8"] {
+    --memory-3d-board-angle: 1.2deg;
+  }
+
+  html[data-memory-3d="on"] .result.memory-3d-result-active::before,
+  html[data-memory-3d="on"] .result.memory-3d-result-active::after {
+    display: none;
+  }
+}
+
+@media (hover: none) {
+  html[data-memory-3d="on"] .board .card:not(.is-matched):hover {
+    --memory-3d-y: 0px;
+    --memory-3d-z: 0px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-memory-3d="on"] .memory-3d-stage .board {
+    transform: none !important;
+    transition: none !important;
+    will-change: auto !important;
+  }
+
+  html[data-memory-3d="on"] .board .card,
+  html[data-memory-3d="on"] .board .card .card-inner,
+  html[data-memory-3d="on"] .turn-indicator,
+  html[data-memory-3d="on"] .result.memory-3d-result-active::before,
+  html[data-memory-3d="on"] .result.memory-3d-result-active::after {
+    animation: none !important;
+    transition: none !important;
+    will-change: auto !important;
+  }
+
+  html[data-memory-3d="on"] .board .card {
+    transform: none !important;
+  }
+
+  html[data-memory-3d="on"] .board .card.is-visible .card-inner {
+    transform: rotateY(180deg) !important;
+  }
+
+  html[data-memory-3d="on"] .board .card:not(.is-visible) .card-inner {
+    transform: rotateY(0deg) !important;
+  }
+
+  html[data-memory-3d="on"] .board .card .card-back {
+    transform: none !important;
+  }
+
+  html[data-memory-3d="on"] .board .card .card-front,
+  html[data-memory-3d="on"] .board .card.is-matched .card-front {
+    transform: rotateY(180deg) !important;
+  }
+
+  html[data-memory-3d="on"] .game-panel.memory-3d-celebrating .memory-3d-confetti {
+    display: none !important;
+  }
+}
