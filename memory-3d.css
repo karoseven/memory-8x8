@@ -72,7 +72,7 @@ html[data-memory-3d="on"] .memory-3d-stage {
   margin: 14px auto 4px;
   padding: clamp(10px, 2.2vw, 20px);
   perspective: 1400px;
-  transform-style: preserve-3d;
+  isolation: isolate;
 }
 
 html[data-memory-3d="on"] .memory-3d-stage[data-size="8"] {
@@ -83,6 +83,7 @@ html[data-memory-3d="on"] .memory-3d-stage::before {
   content: "";
   position: absolute;
   inset: 0;
+  z-index: 0;
   border: 1px solid rgba(148, 163, 184, 0.2);
   border-radius: 24px;
   background:
@@ -92,7 +93,7 @@ html[data-memory-3d="on"] .memory-3d-stage::before {
     inset 0 1px 0 rgba(255, 255, 255, 0.07),
     inset 0 -12px 24px rgba(0, 0, 0, 0.24),
     0 24px 42px rgba(0, 0, 0, 0.34);
-  transform: translateZ(-30px);
+  transform: none;
   pointer-events: none;
 }
 
@@ -101,12 +102,12 @@ html[data-memory-3d="on"] .memory-3d-stage .board {
   --memory-3d-pop: 14px;
   --memory-3d-hover-z: 16px;
   position: relative;
+  z-index: 1;
   perspective: 1400px;
   transform: rotateX(var(--memory-3d-board-angle));
   transform-origin: 50% 100%;
-  transform-style: preserve-3d;
+  transform-style: flat;
   transition: transform 240ms ease;
-  will-change: transform;
 }
 
 html[data-memory-3d="on"] .memory-3d-stage .board[data-size="6"] {
@@ -125,7 +126,7 @@ html[data-memory-3d="on"] .memory-3d-stage .board[data-size="8"] {
 /* Glass HUD without changing its layout or live regions. */
 html[data-memory-3d="on"] .game-panel.memory-3d-enhanced {
   position: relative;
-  transform-style: preserve-3d;
+  isolation: isolate;
 }
 
 html[data-memory-3d="on"] .stats .stat {
@@ -164,7 +165,7 @@ html[data-memory-3d="on"] .board .card {
   --memory-3d-z: 0px;
   --memory-3d-specular-x: 130%;
   transform: translate3d(0, var(--memory-3d-y), var(--memory-3d-z)) rotateX(var(--memory-3d-rx)) rotateY(var(--memory-3d-ry));
-  transform-style: preserve-3d;
+  transform-style: flat;
   transition: transform 160ms ease-out;
 }
 
@@ -175,7 +176,7 @@ html[data-memory-3d="on"] .board .card::before {
   border-radius: inherit;
   background: linear-gradient(180deg, #1e293b, #070d18);
   box-shadow: 0 10px 16px rgba(0, 0, 0, 0.34);
-  transform: translateZ(-7px);
+  transform: translateY(4px);
   pointer-events: none;
 }
 
@@ -278,12 +279,12 @@ html[data-memory-3d="on"] .board .card.is-matched .card-front {
   background-color: #d1fae5;
   background-image: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.58) 48%, transparent 66%);
   filter: saturate(0.72) brightness(0.95);
-  transform: translateZ(-4px) rotateY(180deg);
+  transform: translateZ(0) rotateY(180deg);
 }
 
 html[data-memory-3d="on"] .board[data-size="8"] .card.is-matched .card-front {
   filter: saturate(0.55) brightness(0.93);
-  transform: translateZ(-2px) rotateY(180deg);
+  transform: translateZ(0) rotateY(180deg);
 }
 
 /* Short visual feedback only. The original game state remains untouched. */
