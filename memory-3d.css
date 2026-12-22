@@ -66,7 +66,7 @@ html[data-memory-3d="off"] .memory-3d-confetti {
   display: none !important;
 }
 
-/* Stage, matte and size-dependent perspective. */
+/* Stage, dark glass plate and size-dependent perspective. */
 html[data-memory-3d="on"] .memory-3d-stage {
   width: min(100%, 760px);
   margin: 14px auto 4px;
@@ -84,15 +84,24 @@ html[data-memory-3d="on"] .memory-3d-stage::before {
   position: absolute;
   inset: 0;
   z-index: 0;
-  border: 1px solid rgba(148, 163, 184, 0.2);
+  border: 1px solid rgba(148, 163, 184, 0.34);
   border-radius: 24px;
-  background:
-    radial-gradient(circle at 50% 0%, rgba(94, 234, 212, 0.09), transparent 58%),
-    linear-gradient(145deg, #16243a, #0b1424 72%);
+  background-color: rgba(2, 6, 23, 0.58);
+  background-image:
+    linear-gradient(115deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.025) 25%, transparent 48%),
+    radial-gradient(ellipse at 50% 0%, rgba(94, 234, 212, 0.12), transparent 62%),
+    linear-gradient(145deg, rgba(15, 23, 42, 0.68), rgba(2, 6, 23, 0.82) 72%);
+  background-clip: padding-box;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.07),
-    inset 0 -12px 24px rgba(0, 0, 0, 0.24),
-    0 24px 42px rgba(0, 0, 0, 0.34);
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 1px 0 0 rgba(255, 255, 255, 0.045),
+    inset -1px 0 0 rgba(255, 255, 255, 0.025),
+    inset 0 -18px 32px rgba(0, 0, 0, 0.3),
+    0 2px 0 rgba(15, 23, 42, 0.88),
+    0 7px 0 rgba(2, 6, 23, 0.7),
+    0 26px 48px rgba(0, 0, 0, 0.42);
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
+  backdrop-filter: blur(16px) saturate(135%);
   transform: none;
   pointer-events: none;
 }
@@ -102,6 +111,7 @@ html[data-memory-3d="on"] .memory-3d-stage .board {
   --memory-3d-board-rotate-y: -7deg;
   --memory-3d-pop: 14px;
   --memory-3d-hover-z: 16px;
+  --memory-3d-card-edge: 7px;
   position: relative;
   z-index: 1;
   perspective: 1400px;
@@ -116,6 +126,7 @@ html[data-memory-3d="on"] .memory-3d-stage .board[data-size="6"] {
   --memory-3d-board-rotate-y: -4.5deg;
   --memory-3d-pop: 10px;
   --memory-3d-hover-z: 12px;
+  --memory-3d-card-edge: 6px;
 }
 
 html[data-memory-3d="on"] .memory-3d-stage .board[data-size="8"] {
@@ -123,6 +134,7 @@ html[data-memory-3d="on"] .memory-3d-stage .board[data-size="8"] {
   --memory-3d-board-rotate-y: -2deg;
   --memory-3d-pop: 6px;
   --memory-3d-hover-z: 8px;
+  --memory-3d-card-edge: 5px;
   perspective: 1600px;
 }
 
@@ -175,10 +187,16 @@ html[data-memory-3d="on"] .board .card {
 html[data-memory-3d="on"] .board .card::before {
   content: "";
   position: absolute;
-  inset: 3px -2px -4px;
+  inset: 2px -3px -8px;
+  border: 1px solid rgba(148, 163, 184, 0.16);
   border-radius: inherit;
-  background: linear-gradient(180deg, #1e293b, #070d18);
-  box-shadow: 0 10px 16px rgba(0, 0, 0, 0.34);
+  background-image:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.06), transparent 18%, transparent 82%, rgba(0, 0, 0, 0.28)),
+    linear-gradient(180deg, #334155 0%, #1e293b 26%, #0b1728 70%, #050b16 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -3px 5px rgba(0, 0, 0, 0.42),
+    0 14px 20px rgba(0, 0, 0, 0.38);
   transform: translateY(4px);
   pointer-events: none;
 }
@@ -236,10 +254,11 @@ html[data-memory-3d="on"] .board .card .card-back {
   background-size: 10px 10px, 6px 6px, 100% 100%, 100% 100%;
   box-shadow:
     inset 0 0 0 2px rgba(148, 163, 184, 0.1),
-    inset 0 1px 0 rgba(255, 255, 255, 0.13),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.24),
     0 2px 0 #0b1728,
-    0 4px 0 #081222,
-    0 8px 14px rgba(0, 0, 0, 0.3);
+    0 var(--memory-3d-card-edge) 0 #081222,
+    0 calc(var(--memory-3d-card-edge) + 7px) 16px rgba(0, 0, 0, 0.36);
   transform: translateZ(1px);
 }
 
@@ -265,17 +284,21 @@ html[data-memory-3d="on"] .board .card .card-front {
   background-position: var(--memory-3d-specular-x) 0;
   box-shadow:
     inset 0 1px 0 #ffffff,
-    0 2px 0 #cbd5e1,
-    0 7px 14px rgba(0, 0, 0, 0.24);
+    inset 0 -2px 3px rgba(100, 116, 139, 0.18),
+    0 3px 0 #cbd5e1,
+    0 var(--memory-3d-card-edge) 0 #64748b,
+    0 calc(var(--memory-3d-card-edge) + 7px) 16px rgba(0, 0, 0, 0.3);
   transform: translateZ(1px) rotateY(180deg);
 }
 
 html[data-memory-3d="on"] .board .card:not(.is-matched):hover .card-face,
 html[data-memory-3d="on"] .board .card:not(.is-matched):focus-visible .card-face {
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.18),
     0 3px 0 rgba(8, 18, 34, 0.72),
-    0 16px 24px rgba(0, 0, 0, 0.38);
+    0 var(--memory-3d-card-edge) 0 rgba(8, 18, 34, 0.92),
+    0 calc(var(--memory-3d-card-edge) + 14px) 26px rgba(0, 0, 0, 0.42);
 }
 
 html[data-memory-3d="on"] .board .card.is-matched .card-front {
@@ -404,11 +427,13 @@ html[data-memory-3d="on"] .game-panel.memory-3d-celebrating .memory-3d-confetti 
   html[data-memory-3d="on"] .memory-3d-stage .board {
     --memory-3d-board-angle: 5deg;
     --memory-3d-board-rotate-y: -3deg;
+    --memory-3d-card-edge: 6px;
   }
 
   html[data-memory-3d="on"] .memory-3d-stage .board[data-size="8"] {
     --memory-3d-board-angle: 1.8deg;
     --memory-3d-board-rotate-y: -1deg;
+    --memory-3d-card-edge: 4px;
   }
 
   html[data-memory-3d="on"] .result.memory-3d-result-active::before,
