@@ -238,8 +238,8 @@
 
     function setEnabled(nextEnabled, persist) {
       enabled = Boolean(nextEnabled);
-      root.dataset.memory3d = enabled ? "on" : "off";
-      root.dataset.memory3dMotion = motionQuery.matches ? "reduce" : "full";
+      root.setAttribute("data-memory-3d", enabled ? "on" : "off");
+      root.setAttribute("data-memory-3d-motion", motionQuery.matches ? "reduce" : "full");
       toggle.checked = enabled;
       toggle.setAttribute("aria-checked", String(enabled));
       toggleText.textContent = enabled ? "3D-Effekte: An" : "3D-Effekte: Aus";
@@ -370,7 +370,7 @@
     resultObserver.observe(result, { attributes: true, attributeFilter: ["hidden"] });
 
     const handleMotionChange = event => {
-      root.dataset.memory3dMotion = event.matches ? "reduce" : "full";
+      root.setAttribute("data-memory-3d-motion", event.matches ? "reduce" : "full");
       toggleHint.textContent = event.matches
         ? "Reduzierte Bewegung: statische Darstellung ohne Animationen"
         : "Perspektive, Karten-Flip und kurze Statuseffekte";
